@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>朗读助手：中文文字转语音</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:"PingFang SC","Microsoft YaHei",sans-serif;background:linear-gradient(135deg,#e8f6f0,#e3f0fb);min-height:100vh;display:flex;align-items:flex-start;justify-content:center;padding:32px 16px;color:#1f2a37}
+.card{background:#fff;border-radius:16px;box-shadow:0 12px 32px rgba(31,42,55,.12);max-width:760px;width:100%;padding:28px}
+h1{font-size:26px;margin:0 0 6px}.sub{color:#5b6b7a;margin:0 0 18px;font-size:14px}
+textarea{width:100%;height:180px;border:1px solid #d5dee7;border-radius:10px;padding:12px;font-size:16px;line-height:1.6;resize:vertical}
+textarea:focus{outline:2px solid #2f9e6e;border-color:transparent}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;align-items:center}
+button{border:0;border-radius:9px;padding:10px 18px;font-size:15px;cursor:pointer;background:#2f9e6e;color:#fff}
+button.secondary{background:#eef3f7;color:#1f2a37}button:disabled{opacity:.5;cursor:not-allowed}
+label{font-size:14px;color:#43536a}input[type=range]{width:140px;vertical-align:middle}
+.meta{display:flex;justify-content:space-between;color:#7a8794;font-size:13px;margin-top:10px}
+.status{margin-top:14px;padding:10px 12px;background:#f3f8f5;border-radius:9px;font-size:14px;color:#2c5f46}
+select{padding:8px;border-radius:8px;border:1px solid #d5dee7;max-width:260px}
+</style>
+</head>
+<body>
+<main class="card">
+<h1>📖 朗读助手</h1>
+<p class="sub">中文文字转语音网页版 · 基于浏览器 Web Speech API，无需安装、打开即用</p>
+<textarea id="text" placeholder="在这里输入或粘贴要朗读的文字……">欢迎使用朗读助手。把任意中文文字粘贴到这里，点击开始朗读，就能听见语音合成的效果。你还可以调节语速和音调，选择不同的发音人。</textarea>
+<div class="row">
+<button id="speak">▶ 开始朗读</button>
+<button id="pause" class="secondary" disabled>⏸ 暂停</button>
+<button id="resume" class="secondary" disabled>⏵ 继续</button>
+<button id="stop" class="secondary" disabled>⏹ 停止</button>
+</div>
+<div class="row">
+<label>发音人 <select id="voice"></select></label>
+<label>语速 <input type="range" id="rate" min="0.5" max="2" step="0.1" value="1"> <span id="rateVal">1.0</span></label>
+<label>音调 <input type="range" id="pitch" min="0" max="2" step="0.1" value="1"> <span id="pitchVal">1.0</span></label>
+</div>
+<div class="meta"><span id="count">0 字</span><span>建议使用 Chrome / Edge 获得最佳中文语音</span></div>
+<div class="status" id="status">状态：待机</div>
+</main>
+<script>
+const $=id=>document.getElementById(id);const synth=window.speechSynthesis;let voices=[];
+function loadVoices(){voices=synth.getVoices().filter(v=>v.lang&&v.lang.toLowerCase().startsWith('zh'));if(!voices.length)voices=synth.getVoices();$('voice').innerHTML=voices.map((v,i)=>`<option value="${i}">${v.name} (${v.lang})</option>`).join('')||'<option>系统默认</option>';}
+if(synth){loadVoices();synth.onvoiceschanged=loadVoices;}else{$('status').textContent='当前浏览器不支持语音合成，请更换浏览器。';}
+function updateCount(){$('count').textContent=$('text').value.replace(/\s/g,'').length+' 字';}
+$('text').addEventListener('input',updateCount);updateCount();
+$('rate').addEventListener('input',e=>$('rateVal').textContent=Number(e.target.value).toFixed(1));
+$('pitch').addEventListener('input',e=>$('pitchVal').textContent=Number(e.target.value).toFixed(1));
+function setState(s){$('status').textContent='状态：'+s;$('pause').disabled=s!=='朗读中';$('resume').disabled=s!=='已暂停';$('stop').disabled=!(s==='朗读中'||s==='已暂停');$('speak').disabled=s==='朗读中';}
+$('speak').onclick=()=>{const t=$('text').value.trim();if(!t){$('status').textContent='请先输入要朗读的文字。';return;}synth.cancel();const u=new SpeechSynthesisUtterance(t);const v=voices[Number($('voice').value)];if(v)u.voice=v;u.lang='zh-CN';u.rate=Number($('rate').value);u.pitch=Number($('pitch').value);u.onstart=()=>setState('朗读中');u.onend=()=>setState('朗读完成');u.onerror=()=>setState('朗读出错，请重试');synth.speak(u);};
+$('pause').onclick=()=>{synth.pause();setState('已暂停');};
+$('resume').onclick=()=>{synth.resume();setState('朗读中');};
+$('stop').onclick=()=>{synth.cancel();setState('已停止');};
+</script>
+</body>
+</html>
